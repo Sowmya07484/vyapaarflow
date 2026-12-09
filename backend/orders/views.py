@@ -5,8 +5,8 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework import status
 
-from .services.extraction import extract_order
-from .models import Business, Customer, Product, Order
+from .services.extraction import extract_order, match_products
+from .models import Business, Customer, Product, Order, OrderItem
 from .serializers import (
     BusinessSerializer,
     CustomerSerializer,
@@ -86,6 +86,28 @@ class OrderViewSet(viewsets.ModelViewSet):
                 extracted_data=extracted_data,
                 status="PENDING_APPROVAL"
             )
+            matched_items = match_products(
+                business.id,
+                extracted_data["items"]
+            )
+
+            for item in matched_items:
+                product = (
+                    Product.objects.filter(
+                        id=item["product_id"], business=business
+                    ).first()
+                    if item["confidence"] >= 0.65 and item["product_id"]
+                    else None
+                )
+
+                OrderItem.objects.create(
+                    order=order,
+                    product=product,
+                    extracted_product_name=item["requested_product"],
+                    quantity=int(item["quantity"]),
+                    unit=item["unit"],
+                    unit_price=product.price if product else None
+                )
 
             return Response({
                 "order_id": order.id,

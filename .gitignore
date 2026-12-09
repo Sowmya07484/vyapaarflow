@@ -9,3 +9,5 @@ __pycache__/
 node_modules/
 dist/
 media/
+db.sqlite3
+**/db.sqlite3
