@@ -1,7 +1,11 @@
 
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework import status
 
+from .services.extraction import extract_order
 from .models import Business, Customer, Product, Order
 from .serializers import (
     BusinessSerializer,
@@ -50,3 +54,47 @@ class OrderViewSet(viewsets.ModelViewSet):
         return Order.objects.filter(
             business__owner=self.request.user
         )
+
+    @action(detail=False, methods=["post"], url_path="process")
+    def process_message(self, request):
+        message = request.data.get("message", "")
+        business_id = request.data.get("business_id")
+
+        if not message.strip() or not business_id:
+            return Response(
+                {"error": "Message and business_id are required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        business = Business.objects.filter(
+            id=business_id,
+            owner=request.user
+        ).first()
+
+        if not business:
+            return Response(
+                {"error": "Business not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        try:
+            extracted_data = extract_order(message)
+
+            order = Order.objects.create(
+                business=business,
+                original_message=message,
+                extracted_data=extracted_data,
+                status="PENDING_APPROVAL"
+            )
+
+            return Response({
+                "order_id": order.id,
+                "extracted_data": order.extracted_data,
+                "status": order.status
+            }, status=status.HTTP_201_CREATED)
+
+        except Exception as e:
+            return Response(
+                {"error": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
