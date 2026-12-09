@@ -2,9 +2,171 @@ from decimal import Decimal
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.test import TestCase
+from io import BytesIO, StringIO
+from tempfile import TemporaryDirectory
+from PIL import Image
+from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APITestCase
+from django.test import override_settings
 
 from .models import Business, Order, Product
+from .services.extraction import match_products
+
+
+class RegistrationAndCatalogueTests(APITestCase):
+    def test_registration_hashes_password_and_does_not_create_business(self):
+        response = self.client.post(
+            "/api/auth/register/",
+            {
+                "name": "Asha Rao",
+                "username": "asha-rao",
+                "email": "asha@example.com",
+                "password": "Sparrow-Fern-84!",
+                "business": {"name": "Unrequested business"},
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        user = User.objects.get(username="asha-rao")
+        self.assertEqual(user.first_name, "Asha Rao")
+        self.assertTrue(user.check_password("Sparrow-Fern-84!"))
+        self.assertNotIn("password", response.data)
+        self.assertEqual(Business.objects.count(), 0)
+
+    def test_business_owner_is_taken_from_authenticated_user(self):
+        owner = User.objects.create_user(username="business-owner", password="test-password")
+        other_user = User.objects.create_user(username="different-user", password="test-password")
+        self.client.force_authenticate(user=owner)
+
+        response = self.client.post(
+            "/api/businesses/",
+            {
+                "name": "Asha Foods",
+                "category": "Grocery & Staples",
+                "contact_name": "Asha Rao",
+                "phone": "+91 98765 43210",
+                "email": "store@example.com",
+                "address": "12 Market Road",
+                "owner": other_user.id,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        business = Business.objects.get(pk=response.data["id"])
+        self.assertEqual(business.owner, owner)
+        self.assertEqual(business.category, "Grocery & Staples")
+        self.assertEqual(business.address, "12 Market Road")
+
+    def test_business_and_product_apis_only_expose_owner_records(self):
+        owner = User.objects.create_user(username="catalogue-owner", password="test-password")
+        other_user = User.objects.create_user(username="catalogue-other", password="test-password")
+        own_business = Business.objects.create(owner=owner, name="Own")
+        other_business = Business.objects.create(owner=other_user, name="Other")
+        own_product = Product.objects.create(
+            business=own_business, name="Rice", price="100.00", category="Grocery",
+            stock_quantity=10, unit="kg",
+        )
+        Product.objects.create(
+            business=other_business, name="Private product", price="200.00",
+        )
+        self.client.force_authenticate(user=owner)
+
+        self.assertEqual(
+            [item["id"] for item in self.client.get("/api/products/").data],
+            [own_product.id],
+        )
+        self.assertEqual(self.client.get(f"/api/businesses/{other_business.id}/").status_code, 404)
+        denied = self.client.post(
+            "/api/products/",
+            {"business": other_business.id, "name": "Attempted leak", "price": "1.00"},
+            format="json",
+        )
+        self.assertEqual(denied.status_code, 400)
+        self.assertEqual(Product.objects.filter(business=other_business).count(), 1)
+
+    def test_product_catalogue_accepts_fields_and_optional_image_upload(self):
+        owner = User.objects.create_user(username="product-owner", password="test-password")
+        business = Business.objects.create(owner=owner, name="Product Business")
+        self.client.force_authenticate(user=owner)
+        image_data = BytesIO()
+        Image.new("RGB", (2, 2), color="yellow").save(image_data, format="PNG")
+        image_data.seek(0)
+
+        with TemporaryDirectory() as media_root, override_settings(MEDIA_ROOT=media_root):
+            response = self.client.post(
+                "/api/products/",
+                {
+                    "business": business.id,
+                    "name": "Basmati rice",
+                    "sku": "RICE-01",
+                    "category": "Grocery & Staples",
+                    "description": "Long grain rice",
+                    "price": "120.00",
+                    "stock_quantity": 12,
+                    "unit": "kg",
+                    "is_active": "false",
+                    "image": SimpleUploadedFile("rice.png", image_data.getvalue(), content_type="image/png"),
+                },
+                format="multipart",
+            )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["category"], "Grocery & Staples")
+        self.assertEqual(response.data["unit"], "kg")
+        self.assertFalse(response.data["is_active"])
+        self.assertIn("rice", response.data["image"])
+
+    def test_matching_stays_with_business_and_skips_inactive_products(self):
+        owner = User.objects.create_user(username="matching-owner", password="test-password")
+        other = User.objects.create_user(username="matching-other", password="test-password")
+        own_business = Business.objects.create(owner=owner, name="Own")
+        other_business = Business.objects.create(owner=other, name="Other")
+        Product.objects.create(
+            business=own_business, name="Rice", price="100.00", is_active=False,
+        )
+        Product.objects.create(
+            business=other_business, name="Rice", price="90.00", is_active=True,
+        )
+
+        match = match_products(own_business.id, [{"product": "Rice", "quantity": 1, "unit": "kg"}])[0]
+
+        self.assertIsNone(match["product_id"])
+        self.assertIsNone(match["matched_product"])
+
+
+class DemoCatalogueCommandTests(TestCase):
+    def test_seed_is_repeatable_and_preserves_existing_product_data(self):
+        user = User.objects.create_user(username="demo-owner", password="test-password")
+        business = Business.objects.create(owner=user, name="Demo Store")
+        existing = Product.objects.create(
+            business=business,
+            name="My custom rice listing",
+            sku="VF-GRO-001",
+            price="777.00",
+            stock_quantity=9,
+        )
+
+        first_output = StringIO()
+        call_command("seed_demo_catalogue", business_id=business.id, stdout=first_output)
+        first_count = Product.objects.filter(business=business).count()
+        second_output = StringIO()
+        call_command("seed_demo_catalogue", business_id=business.id, stdout=second_output)
+
+        self.assertEqual(Product.objects.filter(business=business).count(), first_count)
+        existing.refresh_from_db()
+        self.assertEqual(existing.name, "My custom rice listing")
+        self.assertEqual(existing.price, 777)
+        self.assertIn("27 added", first_output.getvalue())
+        self.assertIn("28 already present", second_output.getvalue())
+
+    def test_seed_requires_a_valid_business_id(self):
+        with self.assertRaises(CommandError):
+            call_command("seed_demo_catalogue", business_id=999999)
 
 
 class ProcessOrderStockCheckTests(APITestCase):

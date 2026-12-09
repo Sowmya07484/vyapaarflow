@@ -15,6 +15,13 @@ const NAV = [
   { id: 'products', label: 'Catalogue', icon: Package, group: 'Business' },
   { id: 'customers', label: 'Customers', icon: Users, group: 'Business' },
 ];
+const BUSINESS_CATEGORIES = [
+  'Grocery & Staples', 'Fruits & Vegetables', 'Dairy & Bakery', 'Beverages',
+  'Personal Care', 'Household & Cleaning', 'Electronics & Accessories',
+  'Stationery & Office Supplies', 'Clothing & Fashion', 'Hardware & Construction',
+  'Pharmacy & General Wellness', 'Restaurant & Food Supplies', 'Other',
+];
+const PRODUCT_UNITS = ['kg', 'g', 'litre', 'ml', 'piece', 'unit', 'packet', 'box', 'bottle', 'tin', 'dozen', 'bundle'];
 const initialSession = () => { try { return JSON.parse(localStorage.getItem('vf_session') || 'null'); } catch { return null; } };
 const money = (value) => value == null || value === '' ? '—' : new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number(value));
 const dateTime = (value) => value ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(value)) : '—';
@@ -52,8 +59,18 @@ function EmptyState({ icon: Icon = Inbox, title, detail, action }) {
 
 function Login({ onLogin }) {
   const [username, setUsername] = useState(''); const [password, setPassword] = useState('');
+  const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [mode, setMode] = useState('login');
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [showPassword, setShowPassword] = useState(false);
-  async function submit(e) { e.preventDefault(); setBusy(true); setError(''); try { const data = await endpoints.login(username.trim(), password); onLogin({ ...data, username: username.trim() }); } catch (err) { setError(errorText(err)); } finally { setBusy(false); } }
+  async function submit(e) {
+    e.preventDefault(); setBusy(true); setError('');
+    try {
+      if (mode === 'register') {
+        await endpoints.register({ name: name.trim(), username: username.trim(), email: email.trim(), password });
+      }
+      const data = await endpoints.login(username.trim(), password);
+      onLogin({ ...data, username: username.trim() });
+    } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
+  }
   return <main className="auth-shell">
     <section className="auth-story">
       <Logo />
@@ -61,12 +78,16 @@ function Login({ onLogin }) {
       <OrderArt />
     </section>
     <section className="auth-center"><form onSubmit={submit} className="auth-form">
-      <h2>Sign in</h2><p className="auth-copy">Use the account set up for your business.</p>
-      <label>Username<input autoComplete="username" required value={username} onChange={(e) => setUsername(e.target.value)} /></label>
-      <label>Password<span className="auth-input-wrap"><input type={showPassword ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /><button type="button" className="password-toggle" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword((v) => !v)}>{showPassword ? <EyeOff size={18}/> : <Eye size={18}/>}</button></span></label>
+      <h2>{mode === 'register' ? 'Create your account' : 'Sign in'}</h2><p className="auth-copy">{mode === 'register' ? 'Start your workspace with a few details.' : 'Use the account set up for your business.'}</p>
+      {mode === 'register' && <>
+        <label>Your name<input autoComplete="name" required maxLength={150} value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label>Email<input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+      </>}
+      <label>Username<input autoComplete="username" required maxLength={150} value={username} onChange={(e) => setUsername(e.target.value)} /></label>
+      <label>Password<span className="auth-input-wrap"><input type={showPassword ? 'text' : 'password'} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} required value={password} onChange={(e) => setPassword(e.target.value)} /><button type="button" className="password-toggle" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword((v) => !v)}>{showPassword ? <EyeOff size={18}/> : <Eye size={18}/>}</button></span>{mode === 'register' && <small className="field-hint">Use a password that meets your workspace security rules.</small>}</label>
       {error && <div className="inline-error" role="alert"><XCircle size={16} />{error}</div>}
-      <Button variant="primary" className="auth-submit" disabled={busy}>{busy ? <><span className="spinner" /> Signing in…</> : 'Sign in'}</Button>
-      <p className="auth-support">Accounts are created by your workspace administrator.</p>
+      <Button variant="primary" className="auth-submit" disabled={busy}>{busy ? <><span className="spinner" /> {mode === 'register' ? 'Creating account…' : 'Signing in…'}</> : mode === 'register' ? 'Create account' : 'Sign in'}</Button>
+      <p className="auth-support">{mode === 'register' ? 'Your business is created separately after sign in.' : 'New to VyapaarFlow?'} <button type="button" className="auth-mode-toggle" onClick={() => { setMode(mode === 'register' ? 'login' : 'register'); setError(''); }}>{mode === 'register' ? 'Back to sign in' : 'Create an account'}</button></p>
     </form></section>
   </main>;
 }
@@ -159,12 +180,12 @@ function App() {
     <div className="main-column">
       <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setMobileNav(true)}><Menu size={19} /></button><div className="breadcrumb"><span>Workspace</span><ChevronRight size={14} /><strong>{selectedOrder ? `Order #${selectedOrder}` : NAV.find((item) => item.id === active)?.label}</strong></div></div><div className="topbar-right"><div className="top-avatar">{userLabel.slice(0, 1).toUpperCase()}</div></div></header>
       <main className="content-area">
-        {loading ? <LoadingScreen /> : loadError ? <ConnectionError message={loadError} retry={() => { setLoading(true); refresh().catch((e) => setLoadError(errorText(e))).finally(() => setLoading(false)); }} onSignOut={signOut} /> : !data.businesses.length ? <BusinessSetup onCreate={async (name) => { const created = await perform('business', () => endpoints.createBusiness(token, name), () => notify('Workspace created')); if (created) { setBusinessId(String(created.id)); } }} busy={busyId === 'business'} /> : <>
+        {loading ? <LoadingScreen /> : loadError ? <ConnectionError message={loadError} retry={() => { setLoading(true); refresh().catch((e) => setLoadError(errorText(e))).finally(() => setLoading(false)); }} onSignOut={signOut} /> : !data.businesses.length ? <BusinessSetup onCreate={async (details) => { const created = await perform('business', () => endpoints.createBusiness(token, { ...details, name: details.name.trim() }), () => notify('Workspace created')); if (created) { setBusinessId(String(created.id)); } return created; }} busy={busyId === 'business'} /> : <>
           {active === 'overview' && <Overview data={data} businessId={businessId} businessName={businessName} onNavigate={navigate} onSelectOrder={(id) => setSelectedOrder(id)} />}
           {active === 'process' && <ProcessPage businesses={data.businesses} businessId={businessId} setBusinessId={setBusinessId} token={token} onProcessed={(id) => { refresh().then(() => notify(`Order #${id} created and ready for review`)).catch((error) => notify(errorText(error), 'error')); }} onOpenOrder={(id) => { navigate('orders'); setSelectedOrder(id); }} />}
           {active === 'orders' && (selectedOrder ? <OrderDetail order={data.orders.find((item) => item.id === selectedOrder)} data={data} businessName={businessName} customerName={customerName} productName={productName} onBack={() => setSelectedOrder(null)} onAction={async (order, status) => { const result = await perform(`order-${order.id}`, () => endpoints.updateOrder(token, order.id, { status }), () => notify(`Order #${order.id} ${status.toLowerCase()}`)); if (result) setSelectedOrder(order.id); }} busyId={busyId} /> : <OrdersPage orders={data.orders} businesses={data.businesses} customers={data.customers} querySetter={setSelectedOrder} onProcess={() => navigate('process')} />)}
           {active === 'approvals' && <ApprovalsPage orders={pending} businesses={data.businesses} customers={data.customers} onSelect={(id) => { setActive('orders'); setSelectedOrder(id); }} onProcess={() => navigate('process')} />}
-          {active === 'products' && <ProductsPage products={data.products} businesses={data.businesses} businessId={businessId} token={token} perform={perform} busyId={busyId} modal={modal} setModal={setModal} notify={notify} />}
+          {active === 'products' && <ProductsPage products={data.products} businesses={data.businesses} businessId={businessId} token={token} perform={perform} busyId={busyId} setModal={setModal} notify={notify} />}
           {active === 'customers' && <CustomersPage customers={data.customers} businesses={data.businesses} businessId={businessId} token={token} perform={perform} busyId={busyId} modal={modal} setModal={setModal} notify={notify} />}
         </>}
       </main>
@@ -176,7 +197,26 @@ function App() {
 
 function LoadingScreen() { return <div className="loading-screen"><span className="spinner spinner-large" /><p>Preparing your workspace…</p></div>; }
 function ConnectionError({ message, retry, onSignOut }) { return <div className="error-page"><EmptyState icon={Activity} title="Workspace didn't load" detail={message} action={<div className="error-actions"><Button variant="primary" onClick={retry}>Try again</Button><Button onClick={onSignOut}>Sign out</Button></div>} /></div>; }
-function BusinessSetup({ onCreate, busy }) { const [name, setName] = useState(''); const [error, setError] = useState(''); return <div className="setup-wrap"><div className="setup-card"><div className="setup-icon"><Building2 size={20} /></div><h1>Create your workspace</h1><p>Your account is ready. Add a business workspace to start managing its products, customers and orders.</p><form onSubmit={async (e) => { e.preventDefault(); setError(''); const ok = await onCreate(name.trim()); if (!ok) setError('Workspace could not be created. Check the API connection and try again.'); }}><label>Business name<input required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Kaveri Traders" /></label>{error && <div className="inline-error"><XCircle size={15} />{error}</div>}<Button variant="primary" disabled={busy}>{busy ? <><span className="spinner" /> Creating…</> : <>Create workspace <ArrowRight size={16} /></>}</Button></form></div></div>; }
+function BusinessSetup({ onCreate, busy }) {
+  const [values, setValues] = useState({ name: '', category: '', contact_name: '', phone: '', email: '', address: '' });
+  const [error, setError] = useState('');
+  const update = (key) => (event) => setValues((current) => ({ ...current, [key]: event.target.value }));
+  async function submit(event) {
+    event.preventDefault(); setError('');
+    const ok = await onCreate(values);
+    if (!ok) setError('Workspace could not be created. Check the API connection and try again.');
+  }
+  return <div className="setup-wrap"><div className="setup-card setup-card-wide"><div className="setup-icon"><Building2 size={20} /></div><h1>Set up your business</h1><p>Add your business details to open your VyapaarFlow workspace.</p><form onSubmit={submit} className="setup-form">
+    <label>Business name<input required maxLength={200} value={values.name} onChange={update('name')} placeholder="e.g. Kaveri Traders" /></label>
+    <label>Business category<input list="business-category-options" required value={values.category} onChange={update('category')} placeholder="Choose or enter a category" /><datalist id="business-category-options">{BUSINESS_CATEGORIES.map((category) => <option key={category} value={category}/>)}</datalist></label>
+    <label>Owner / contact name<input required maxLength={200} autoComplete="name" value={values.contact_name} onChange={update('contact_name')} /></label>
+    <label>Phone number<input required type="tel" autoComplete="tel" value={values.phone} onChange={update('phone')} /></label>
+    <label>Email<input required type="email" autoComplete="email" value={values.email} onChange={update('email')} /></label>
+    <label className="setup-span">Business address<textarea required rows={3} autoComplete="street-address" value={values.address} onChange={update('address')} /></label>
+    {error && <div className="inline-error setup-span"><XCircle size={15} />{error}</div>}
+    <Button variant="primary" className="setup-span" disabled={busy}>{busy ? <><span className="spinner" /> Creating workspace…</> : <>Create workspace <ArrowRight size={16} /></>}</Button>
+  </form></div></div>;
+}
 
 function PageHeading({ eyebrow, title, description, actions, back }) { return <div className="page-heading">{back && <button className="back-link" onClick={back}><ArrowLeft size={15} /> Back to orders</button>}<div className="heading-main"><div><h1>{title}</h1><p>{description}</p></div>{actions && <div className="heading-actions">{actions}</div>}</div></div>; }
 
@@ -231,11 +271,69 @@ function ProcessPage({ businesses, businessId, setBusinessId, token, onProcessed
 }
 
 function ProductsPage({ products, businesses, businessId, token, perform, busyId, setModal, notify }) {
-  const [query,setQuery]=useState('');const [sort,setSort]=useState('name'); const selected=products.filter(p=>String(p.business)===String(businessId));
-  const filtered=selected.filter(p=>`${p.name} ${p.sku||''} ${p.description||''}`.toLowerCase().includes(query.toLowerCase())).sort((a,b)=>sort==='stock'?b.stock_quantity-a.stock_quantity:a.name.localeCompare(b.name));
-  const modalFor=(product)=>setModal({title:product?'Edit product':'Add product',description:product?'Update this catalogue record.':'Add a product to your business catalogue.',values:product||{name:'',sku:'',description:'',price:'',stock_quantity:0},fields:[{name:'name',label:'Product name',required:true},{name:'sku',label:'SKU',placeholder:'Optional'},{name:'price',label:'Price (INR)',type:'number',required:true,step:'0.01',min:'0'},{name:'stock_quantity',label:'Stock quantity',type:'number',required:true,min:'0',step:'1'},{name:'description',label:'Description',type:'textarea'}],onSubmit:async(v)=>{const body={...v,business:Number(businessId),price:Number(v.price),stock_quantity:Number(v.stock_quantity)};let result;if(product){result=await perform(`product-${product.id}`,()=>endpoints.updateProduct(token,product.id,body),()=>notify('Product updated'));}else{result=await perform('create-product',()=>endpoints.createProduct(token,body),()=>notify('Product added to catalogue'));}return Boolean(result);}});
-  const remove=async(product)=>{if(!window.confirm(`Remove ${product.name} from the catalogue?`))return;await perform(`product-${product.id}`,()=>endpoints.deleteProduct(token,product.id),()=>notify('Product removed'));};
-  return <><PageHeading eyebrow="BUSINESS CATALOGUE" title="Products" description="Keep product names and stock counts current for catalogue matching." actions={<Button icon={Plus} variant="primary" onClick={()=>modalFor(null)}>Add product</Button>}/><div className="metric-grid catalog-metrics"><Metric label="Catalogue products" value={selected.length} icon={Package} meta="In this workspace"/><Metric label="Tracked units" value={selected.reduce((sum,p)=>sum+Number(p.stock_quantity||0),0).toLocaleString('en-IN')} icon={Boxes} meta="Stock quantity total"/><Metric label="SKU references" value={selected.filter(p=>p.sku).length} icon={Tags} meta="Products with a SKU"/><Metric label="Business" value={businesses.find(b=>String(b.id)===String(businessId))?.name||'—'} icon={Building2} meta="Selected workspace" tone="mint"/></div><section className="panel list-panel"><div className="list-toolbar"><label className="search-field"><Search size={16}/><input placeholder="Search products…" aria-label="Search products" value={query} onChange={e=>setQuery(e.target.value)}/></label><label className="select-filter"><Filter size={14}/><select aria-label="Sort product catalogue" value={sort} onChange={e=>setSort(e.target.value)}><option value="name">Name</option><option value="stock">Stock quantity</option></select><ChevronDown size={14}/></label><span className="result-count">{filtered.length} product{filtered.length===1?'':'s'}</span></div>{filtered.length?<div className="table-scroll"><table className="data-table"><thead><tr><th>Product</th><th>Sku</th><th>Price</th><th>Stock</th><th/><th/></tr></thead><tbody>{filtered.map(p=><tr key={p.id}><td><div className="product-cell"><ProductArt name={p.name}/><span><strong>{p.name}</strong><small>{p.description||'Catalogue product'}</small></span></div></td><td className="mono muted-cell">{p.sku||'—'}</td><td>{money(p.price)}</td><td><span className="quantity-chip">{p.stock_quantity}</span></td><td><button className="inline-button" disabled={busyId===`product-${p.id}`} onClick={()=>modalFor(p)}>Edit</button></td><td><button className="icon-button row-delete" aria-label={`Delete ${p.name}`} disabled={busyId===`product-${p.id}`} onClick={()=>remove(p)}><Trash2 size={15}/></button></td></tr>)}</tbody></table></div>:<EmptyState icon={Package} title={query?'No matching products':'Your catalogue is ready to grow'} detail={query?'Try another product name or SKU.':'Add the products your customers ask for. They can then be matched during order processing.'} action={!query&&<Button variant="primary" onClick={()=>modalFor(null)} icon={Plus}>Add first product</Button>}/>}</section></>;
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('all');
+  const [activeFilter, setActiveFilter] = useState('active');
+  const [sort, setSort] = useState('name');
+  const selected = products.filter((product) => String(product.business) === String(businessId));
+  const categories = [...new Set(selected.map((product) => product.category).filter(Boolean))].sort();
+  const filtered = selected
+    .filter((product) => (category === 'all' || product.category === category))
+    .filter((product) => (activeFilter === 'all' || (activeFilter === 'active' ? product.is_active !== false : product.is_active === false)))
+    .filter((product) => `${product.name} ${product.sku || ''} ${product.category || ''}`.toLowerCase().includes(query.toLowerCase()))
+    .sort((a, b) => sort === 'stock' ? b.stock_quantity - a.stock_quantity : a.name.localeCompare(b.name));
+
+  const modalFor = (product) => setModal({
+    title: product ? 'Edit product' : 'Add product',
+    description: product ? 'Update this catalogue record.' : 'Add a product to your business catalogue.',
+    previewUrl: product?.image || '',
+    values: product || { name: '', sku: '', category: '', description: '', price: '', stock_quantity: 0, unit: 'piece', is_active: true },
+    fields: [
+      { name: 'name', label: 'Product name', required: true },
+      { name: 'sku', label: 'SKU', placeholder: 'Optional' },
+      { name: 'category', label: 'Category', placeholder: 'Choose or enter a category', list: 'product-category-options' },
+      { name: 'price', label: 'Selling price (INR)', type: 'number', required: true, step: '0.01', min: '0' },
+      { name: 'stock_quantity', label: 'Available stock', type: 'number', required: true, min: '0', step: '1' },
+      { name: 'unit', label: 'Unit of measurement', placeholder: 'e.g. kg, packet, piece', list: 'product-unit-options', required: true },
+      { name: 'description', label: 'Description', type: 'textarea' },
+      { name: 'image', label: 'Product image (optional)', type: 'file', accept: 'image/*' },
+      { name: 'is_active', label: 'Active in catalogue', type: 'checkbox' },
+    ],
+    onSubmit: async (values) => {
+      const body = new FormData();
+      body.append('business', String(Number(businessId)));
+      ['name', 'sku', 'category', 'description', 'price', 'stock_quantity', 'unit'].forEach((key) => body.append(key, String(values[key] ?? '')));
+      body.append('is_active', String(Boolean(values.is_active)));
+      if (values.image instanceof File) body.append('image', values.image);
+      const result = product
+        ? await perform(`product-${product.id}`, () => endpoints.updateProduct(token, product.id, body), () => notify('Product updated'))
+        : await perform('create-product', () => endpoints.createProduct(token, body), () => notify('Product added to catalogue'));
+      return Boolean(result);
+    },
+  });
+  const remove = async (product) => {
+    if (!window.confirm(`Remove ${product.name} from the catalogue?`)) return;
+    await perform(`product-${product.id}`, () => endpoints.deleteProduct(token, product.id), () => notify('Product removed'));
+  };
+
+  return <>
+    <PageHeading eyebrow="BUSINESS CATALOGUE" title="Products" description="Manage your products, prices, units and available stock." actions={<Button icon={Plus} variant="primary" onClick={() => modalFor(null)}>Add product</Button>} />
+    <div className="metric-grid catalog-metrics"><Metric label="Catalogue products" value={selected.length} icon={Package} meta="In this workspace"/><Metric label="Tracked units" value={selected.reduce((sum, product) => sum + Number(product.stock_quantity || 0), 0).toLocaleString('en-IN')} icon={Boxes} meta="Stock quantity total"/><Metric label="SKU references" value={selected.filter((product) => product.sku).length} icon={Tags} meta="Products with a SKU"/></div>
+    <section className="panel list-panel">
+      <div className="list-toolbar">
+        <label className="search-field"><Search size={16}/><input placeholder="Search name, SKU or category…" aria-label="Search products by name, SKU or category" value={query} onChange={(event) => setQuery(event.target.value)}/></label>
+        <label className="select-filter"><Filter size={14}/><select aria-label="Filter products by category" value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All categories</option>{categories.map((value) => <option key={value} value={value}>{value}</option>)}</select><ChevronDown size={14}/></label>
+        <label className="select-filter"><select aria-label="Filter products by activity" value={activeFilter} onChange={(event) => setActiveFilter(event.target.value)}><option value="active">Active products</option><option value="inactive">Inactive products</option><option value="all">All products</option></select><ChevronDown size={14}/></label>
+        <label className="select-filter"><select aria-label="Sort product catalogue" value={sort} onChange={(event) => setSort(event.target.value)}><option value="name">Name</option><option value="stock">Stock quantity</option></select><ChevronDown size={14}/></label>
+        <span className="result-count">{filtered.length} product{filtered.length === 1 ? '' : 's'}</span>
+      </div>
+      {filtered.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>Product</th><th>Category</th><th>SKU</th><th>Price</th><th>Stock</th><th>Status</th><th/><th/></tr></thead><tbody>{filtered.map((product) => <tr key={product.id}>
+        <td><div className="product-cell">{product.image ? <span className="product-photo"><img src={product.image} alt=""/></span> : <ProductArt name={product.name}/>}<span><strong>{product.name}</strong><small>{product.description || product.unit || 'Catalogue product'}</small></span></div></td>
+        <td>{product.category || '—'}</td><td className="mono muted-cell">{product.sku || '—'}</td><td>{money(product.price)}</td><td><span className="quantity-chip">{product.stock_quantity} {product.unit || ''}</span></td><td><span className={`catalog-status ${product.is_active === false ? 'inactive' : 'active'}`}>{product.is_active === false ? 'Inactive' : 'Active'}</span></td>
+        <td><button className="inline-button" disabled={busyId === `product-${product.id}`} onClick={() => modalFor(product)}>Edit</button></td><td><button className="icon-button row-delete" aria-label={`Delete ${product.name}`} disabled={busyId === `product-${product.id}`} onClick={() => remove(product)}><Trash2 size={15}/></button></td>
+      </tr>)}</tbody></table></div> : <EmptyState icon={Package} title={query || category !== 'all' || activeFilter !== 'active' ? 'No matching products' : 'Your catalogue is ready to grow'} detail={query || category !== 'all' || activeFilter !== 'active' ? 'Try changing your search or filters.' : 'Add the products your customers ask for. They can then be matched during order processing.'} action={!query && category === 'all' && activeFilter === 'active' && <Button variant="primary" onClick={() => modalFor(null)} icon={Plus}>Add first product</Button>}/>}
+    </section>
+  </>;
 }
 
 function CustomersPage({ customers, businesses, businessId, token, perform, busyId, setModal, notify }) {
@@ -247,9 +345,27 @@ function CustomersPage({ customers, businesses, businessId, token, perform, busy
 }
 
 function EntityModal({ config, onClose, onSubmit }) {
-  const [values,setValues]=useState(()=>Object.fromEntries(config.fields.map(f=>[f.name,config.values?.[f.name]??''])));const [busy,setBusy]=useState(false);const [error,setError]=useState('');
-  async function submit(e){e.preventDefault();setBusy(true);setError('');try{const result=await onSubmit(values);if(!result)setError('Could not save these changes. Check the values and try again.');}catch(err){setError(errorText(err));}finally{setBusy(false);}}
-  return <div className="modal-backdrop" role="presentation" onMouseDown={(e)=>e.target===e.currentTarget&&onClose()}><section className="entity-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><header className="modal-head"><div><h2 id="modal-title">{config.title}</h2><p>{config.description}</p></div><button className="icon-button" aria-label="Close dialog" onClick={onClose}><X size={18}/></button></header><form onSubmit={submit}><div className="modal-fields">{config.fields.map(field=><label key={field.name} className={field.type==='textarea'?'modal-span':''}>{field.label}{field.type==='textarea'?<textarea rows={3} required={field.required} value={values[field.name]} onChange={e=>setValues({...values,[field.name]:e.target.value})}/>:<input type={field.type||'text'} required={field.required} placeholder={field.placeholder} min={field.min} max={field.max} step={field.step} value={values[field.name]} onChange={e=>setValues({...values,[field.name]:e.target.value})}/>}</label>)}</div>{error&&<div className="inline-error"><XCircle size={15}/>{error}</div>}<footer className="modal-actions"><Button type="button" onClick={onClose}>Cancel</Button><Button variant="primary" type="submit" disabled={busy}>{busy?<><span className="spinner"/> Saving…</>:<>Save changes <Check size={15}/></>}</Button></footer></form></section></div>;
+  const [values, setValues] = useState(() => Object.fromEntries(config.fields.map((field) => [field.name, field.type === 'file' ? null : config.values?.[field.name] ?? (field.type === 'checkbox' ? false : '')])));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function submit(event) {
+    event.preventDefault(); setBusy(true); setError('');
+    try { const result = await onSubmit(values); if (!result) setError('Could not save these changes. Check the values and try again.'); }
+    catch (err) { setError(errorText(err)); }
+    finally { setBusy(false); }
+  }
+  const update = (field) => (event) => setValues((current) => ({ ...current, [field.name]: field.type === 'file' ? event.target.files?.[0] || null : field.type === 'checkbox' ? event.target.checked : event.target.value }));
+  return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><section className="entity-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <header className="modal-head"><div><h2 id="modal-title">{config.title}</h2><p>{config.description}</p></div><button type="button" className="icon-button" aria-label="Close dialog" onClick={onClose}><X size={18}/></button></header>
+    <form onSubmit={submit}><div className="modal-fields">{config.fields.map((field) => <label key={field.name} className={`${field.type === 'textarea' || field.type === 'file' || field.type === 'checkbox' ? 'modal-span' : ''} ${field.type === 'checkbox' ? 'check-field' : ''}`}>
+      {field.type === 'checkbox' ? <><input type="checkbox" checked={Boolean(values[field.name])} onChange={update(field)}/><span>{field.label}</span></> : <>{field.label}{field.type === 'textarea' ? <textarea rows={3} required={field.required} value={values[field.name]} onChange={update(field)}/> : <input type={field.type || 'text'} required={field.required} placeholder={field.placeholder} min={field.min} max={field.max} step={field.step} accept={field.accept} list={field.list} value={field.type === 'file' ? undefined : values[field.name]} onChange={update(field)}/>}</>}
+    </label>)}</div>
+    {config.previewUrl && <div className="image-preview"><span>Current image</span><img src={config.previewUrl} alt="Current product"/></div>}
+    {config.fields.some((field) => field.list === 'product-category-options') && <datalist id="product-category-options">{BUSINESS_CATEGORIES.map((category) => <option key={category} value={category}/>)}</datalist>}
+    {config.fields.some((field) => field.list === 'product-unit-options') && <datalist id="product-unit-options">{PRODUCT_UNITS.map((unit) => <option key={unit} value={unit}/>)}</datalist>}
+    {error && <div className="inline-error"><XCircle size={15}/>{error}</div>}
+    <footer className="modal-actions"><Button type="button" onClick={onClose}>Cancel</Button><Button variant="primary" type="submit" disabled={busy}>{busy ? <><span className="spinner"/> Saving…</> : <>Save changes <Check size={15}/></>}</Button></footer></form>
+  </section></div>;
 }
 
 export default App;

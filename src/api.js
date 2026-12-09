@@ -11,14 +11,15 @@ export class ApiError extends Error {
 }
 
 export async function request(path, { token, method = 'GET', body, headers = {} } = {}) {
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
   const send = async (activeToken) => fetch(`${BASE}${path}`, {
       method,
       headers: {
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(body !== undefined && !isFormData ? { 'Content-Type': 'application/json' } : {}),
         ...(activeToken ? { Authorization: `Bearer ${activeToken}` } : {}),
         ...headers,
       },
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      ...(body !== undefined ? { body: isFormData ? body : JSON.stringify(body) } : {}),
     });
   let savedSession = null;
   try { savedSession = JSON.parse(localStorage.getItem('vf_session') || 'null'); } catch { /* no saved session */ }
@@ -56,9 +57,10 @@ export async function request(path, { token, method = 'GET', body, headers = {} 
 }
 
 export const endpoints = {
+  register: (body) => request('/auth/register/', { method: 'POST', body }),
   login: (username, password) => request('/auth/login/', { method: 'POST', body: { username, password } }),
   businesses: (token) => request('/businesses/', { token }),
-  createBusiness: (token, name) => request('/businesses/', { token, method: 'POST', body: { name } }),
+  createBusiness: (token, body) => request('/businesses/', { token, method: 'POST', body }),
   products: (token) => request('/products/', { token }),
   customers: (token) => request('/customers/', { token }),
   orders: (token) => request('/orders/', { token }),

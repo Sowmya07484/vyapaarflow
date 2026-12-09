@@ -55,7 +55,7 @@ from difflib import SequenceMatcher
 
 
 def match_products(business_id, extracted_items):
-    products = Product.objects.filter(business_id=business_id)
+    products = Product.objects.filter(business_id=business_id, is_active=True)
     matches = []
 
     for item in extracted_items:

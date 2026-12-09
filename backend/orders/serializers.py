@@ -1,6 +1,45 @@
 
 from rest_framework import serializers
+from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
 from .models import Business, Customer, Product, Order, OrderItem
+
+
+class UserRegistrationSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=150, write_only=True)
+    username = serializers.CharField(max_length=150)
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    def validate_username(self, value):
+        value = value.strip()
+        if User.objects.filter(username__iexact=value).exists():
+            raise serializers.ValidationError("A user with this username already exists.")
+        return value
+
+    def validate_email(self, value):
+        value = value.strip().lower()
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("A user with this email already exists.")
+        return value
+
+    def validate(self, attrs):
+        user = User(
+            username=attrs.get("username", ""),
+            email=attrs.get("email", ""),
+            first_name=attrs.get("name", "")[:150],
+        )
+        validate_password(attrs["password"], user=user)
+        return attrs
+
+    def create(self, validated_data):
+        name = validated_data.pop("name").strip()
+        return User.objects.create_user(
+            username=validated_data["username"],
+            email=validated_data["email"],
+            password=validated_data["password"],
+            first_name=name,
+        )
 
 
 class BusinessSerializer(serializers.ModelSerializer):
