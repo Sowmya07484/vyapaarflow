@@ -50,6 +50,20 @@ Uses **Superlinked Inference Engine (SIE)** through its Python SDK for structure
 
 [Superlinked SIE](https://github.com/superlinked/sie) · [Documentation](https://superlinked.com/docs)
 
+### SIE extraction implementation
+
+VyapaarFlow uses the Superlinked Inference Engine Python SDK to extract structured order information.
+
+```python
+result = client.extract(
+    "fastino/gliner2-large-v1",
+    Item(text=message),
+    labels=["product", "quantity", "unit"]
+)
+```
+
+The extracted entities are then processed by Python catalogue-matching logic before Django performs stock verification.
+
 ## Core workflow
 
 | Stage | Technology |
