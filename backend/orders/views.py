@@ -5,7 +5,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework import status
 
-from .services.extraction import extract_order, match_products
+from .services.extraction import extract_order, match_products, check_stock
 from .models import Business, Customer, Product, Order, OrderItem
 from .serializers import (
     BusinessSerializer,
@@ -109,10 +109,13 @@ class OrderViewSet(viewsets.ModelViewSet):
                     unit_price=product.price if product else None
                 )
 
+            stock_check = check_stock(order)
+
             return Response({
                 "order_id": order.id,
                 "extracted_data": order.extracted_data,
-                "status": order.status
+                "status": order.status,
+                "stock_check": stock_check,
             }, status=status.HTTP_201_CREATED)
 
         except Exception as e:

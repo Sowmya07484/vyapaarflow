@@ -83,3 +83,36 @@ def match_products(business_id, extracted_items):
         })
 
     return matches
+
+
+def check_stock(order):
+    """Report current stock for each persisted order item without reserving it."""
+    results = []
+
+    for item in order.items.select_related("product").all():
+        product = item.product
+        if product is None:
+            stock_status = "NEEDS_REVIEW"
+            available_quantity = None
+            detail = "No catalogue product was matched to this item."
+        else:
+            available_quantity = product.stock_quantity
+            if available_quantity >= item.quantity:
+                stock_status = "AVAILABLE"
+                detail = "Sufficient stock is currently available."
+            else:
+                stock_status = "INSUFFICIENT_STOCK"
+                detail = "Available stock is less than the requested quantity."
+
+        results.append({
+            "order_item_id": item.id,
+            "requested_product": item.extracted_product_name,
+            "matched_product": product.name if product else None,
+            "product_id": product.id if product else None,
+            "requested_quantity": item.quantity,
+            "available_quantity": available_quantity,
+            "status": stock_status,
+            "detail": detail,
+        })
+
+    return results
