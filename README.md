@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./assets/vyapaarflow-banner.svg" width="100%" alt="VyapaarFlow">
+<img src="./assets/vyapaarflow-hero.webp" width="100%" alt="VyapaarFlow">
 
 **AI-powered order intelligence for small businesses.**
 
