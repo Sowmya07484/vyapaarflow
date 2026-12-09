@@ -1,25 +1,25 @@
- <div align="center">
+<div align="center">
 
-<img src="assets/vyapaarflow-banner.svg" alt="VyapaarFlow — Every order. Understood." width="100%">
+<img src="./assets/vyapaarflow-banner.svg" width="100%" alt="VyapaarFlow">
 
 **AI-powered order intelligence for small businesses.**
 
-[![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
-[![Django](https://img.shields.io/badge/Django-092E20?style=flat-square&logo=django&logoColor=white)](https://djangoproject.com)
-[![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)](https://react.dev)
-[![Superlinked](https://img.shields.io/badge/Inference-Superlinked_FFCA28?style=flat-square&logoColor=black)](https://superlinked.com)
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+![Django](https://img.shields.io/badge/Django-092E20?style=flat-square&logo=django&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![Superlinked SIE](https://img.shields.io/badge/AI-Superlinked_SIE-F5C842?style=flat-square)
 
 </div>
 
 ## Overview
 
-VyapaarFlow transforms informal customer order messages into structured orders that businesses can review and process.
+VyapaarFlow transforms informal customer order messages into structured orders ready for business review.
 
 **Message → Extract → Match → Verify → Approve**
 
 ## Product
 
-![VyapaarFlow dashboard](assets/dashboard.png)
+![VyapaarFlow Dashboard](./assets/dashboard.png)
 
 ## Architecture
 
@@ -29,12 +29,11 @@ flowchart TD
     B --> C["Django REST API"]
     C --> D["Superlinked SIE"]
     D --> E["GLiNER2 Extraction"]
-    E --> F["Product Catalogue Matching"]
+    E --> F["Catalogue Matching"]
     F --> G["Stock Verification"]
     G --> H["Business Owner Review"]
-    H --> I["Order Approval / Rejection"]
+    H --> I["Approval / Rejection"]
 
-    style A fill:#202020,stroke:#F5C842,color:#fff
     style D fill:#F5C842,stroke:#F5C842,color:#111
     style H fill:#202020,stroke:#F5C842,color:#fff
     style I fill:#202020,stroke:#F5C842,color:#fff
@@ -42,55 +41,45 @@ flowchart TD
 
 ## Superlinked SIE
 
-The extraction layer uses **Superlinked Inference Engine (SIE)** through its Python SDK.
+Uses **Superlinked Inference Engine (SIE)** through its Python SDK for structured extraction from incoming order messages.
 
 - Model: `fastino/gliner2-large-v1`
-- Extracts: product names, quantities and units.
-- Uses structured extraction to convert free-form order text into processable data.
-
-The extracted products are matched against the business catalogue using Python similarity matching. Stock verification is handled by the Django backend.
+- Extracts product names, quantities and units.
+- Python similarity matching connects extracted products to the business catalogue.
+- Django handles stock verification and order management.
 
 [Superlinked SIE](https://github.com/superlinked/sie) · [Documentation](https://superlinked.com/docs)
 
 ## Core workflow
 
-| Stage | Implementation |
+| Stage | Technology |
 |---|---|
-| Order extraction | Superlinked SIE |
+| Information extraction | Superlinked SIE |
 | Catalogue matching | Python `difflib` |
-| Stock verification | Django business logic |
+| Stock verification | Django |
 | Order management | Django REST Framework |
-| Dashboard | React |
+| Dashboard | React + Vite |
 
-Stock results: `AVAILABLE` · `INSUFFICIENT_STOCK` · `NEEDS_REVIEW`
+Stock statuses: `AVAILABLE` · `INSUFFICIENT_STOCK` · `NEEDS_REVIEW`
 
-Orders remain pending for business-owner review. Stock verification does not deduct inventory or automatically approve orders.
+Orders remain pending for human review. Stock verification does not automatically deduct inventory or approve orders.
 
 ## Tech stack
 
-**Frontend:** React · Vite
-
-**Backend:** Python · Django · Django REST Framework
-
-**AI:** Superlinked SIE · GLiNER2
-
-**Database:** SQLite (local development)
-
-**Authentication:** JWT
+- **Frontend:** React, Vite
+- **Backend:** Python, Django, Django REST Framework
+- **Inference:** Superlinked SIE, GLiNER2
+- **Database:** SQLite (local development)
+- **Authentication:** JWT
 
 ## Run locally
 
-**1. Clone the repository**
+**Backend**
 
 ```bash
 git clone https://github.com/Sowmya07484/vyapaarflow.git
-cd vyapaarflow
-```
+cd vyapaarflow/backend
 
-**2. Start the backend**
-
-```bash
-cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 
@@ -100,11 +89,11 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Configure the required SIE API credentials and Django environment variables locally. Never commit secrets.
+Configure your Django and SIE credentials in local environment variables. Never commit secrets.
 
-**3. Start the frontend**
+**Frontend**
 
-In a second terminal:
+Open a second terminal:
 
 ```bash
 cd vyapaarflow
@@ -117,13 +106,13 @@ Create a root `.env` file:
 VITE_API_BASE_URL=http://127.0.0.1:8000/api
 ```
 
-Then run:
+Start the frontend:
 
 ```bash
 npm run dev
 ```
 
-Open the local Vite URL in your browser.
+Sign in using an existing Django account.
 
 ---
 
@@ -133,6 +122,6 @@ Open the local Vite URL in your browser.
 
 *Every order. Understood.*
 
-Built with Python, React and Superlinked SIE.
+Built with Python · React · Superlinked SIE
 
 </div>
