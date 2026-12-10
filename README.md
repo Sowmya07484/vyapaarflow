@@ -11,6 +11,8 @@
 
 </div>
 
+app link: https://vyapaarflow-iota.vercel.app/
+
 ## Overview
 
 VyapaarFlow transforms informal customer order messages into structured orders ready for business review.
@@ -85,6 +87,23 @@ Orders remain pending for human review. Stock verification does not automaticall
 - **Inference:** Superlinked SIE, GLiNER2
 - **Database:** SQLite (local development)
 - **Authentication:** JWT
+
+## 🚀 Deployment
+
+VyapaarFlow is deployed with a separate frontend and backend architecture.
+
+| Component | Platform | Status |
+|---|---|---|
+| Frontend | Vercel | 🟢 Live |
+| Backend API | Render | 🟢 Live |
+| Database | Render PostgreSQL | 🟢 Connected |
+| AI Extraction | Superlinked SIE | Integrated |
+
+### 🔗 Live Application
+
+- **Frontend:** https://vyapaarflow-iota.vercel.app/
+- **Backend API:** https://vyapaarflow-api.onrender.com/api/
+
 
 ## Run locally
 
