@@ -85,7 +85,7 @@ Orders remain pending for human review. Stock verification does not automaticall
 - **Frontend:** React, Vite
 - **Backend:** Python, Django, Django REST Framework
 - **Inference:** Superlinked SIE, GLiNER2
-- **Database:** SQLite (local development)
+- **Database:** PostgreSQL(render deployed)
 - **Authentication:** JWT
 
 ## 🚀 Deployment
