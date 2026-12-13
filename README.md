@@ -1,4 +1,3 @@
-# VyapaarFlow
 
 ![VyapaarFlow Hero](./assets/vyapaarflow-hero.webp)
 
