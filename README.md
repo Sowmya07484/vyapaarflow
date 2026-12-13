@@ -1,77 +1,117 @@
 # VyapaarFlow
 
+![VyapaarFlow Hero](./assets/vyapaarflow-hero.webp)
 
+### AI-powered order intelligence for small businesses.
 
-\<h3 align="center">AI-powered order intelligence for small businesses.\</h3>
+**Every order. Understood.**
 
-\<p align="center">
-&#x20; \<strong>Every order. Understood.\</strong>
-\</p>
+[![Live App](https://img.shields.io/badge/OPEN_LIVE_APP-Visit_VyapaarFlow-F5C842?style=for-the-badge&logo=vercel&logoColor=111111)](https://vyapaarflow-iota.vercel.app/)
+[![GitHub](https://img.shields.io/badge/SOURCE_CODE-GitHub-181717?style=for-the-badge&logo=github)](https://github.com/Sowmya07484/vyapaarflow)
+[![API](https://img.shields.io/badge/BACKEND-Django_REST-092E20?style=for-the-badge&logo=django)](https://vyapaarflow-api.onrender.com/api/)
 
-\<p align="center">
-&#x20; \<a href="[https://vyapaarflow-iota.vercel.app/](https://vyapaarflow-iota.vercel.app/)">Live Application\</a> ·
-&#x20; \<a href="[https://github.com/Sowmya07484/vyapaarflow](https://github.com/Sowmya07484/vyapaarflow)">Source Code\</a> ·
-&#x20; \<a href="[https://vyapaarflow-api.onrender.com/api/](https://vyapaarflow-api.onrender.com/api/)">Backend API\</a>
-\</p>
+<p align="center">
 
-\<p align="center">
-&#x20; \<img src="[https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white](https://img.shields.io/badge/Python-3776AB?style=for-the-badge\&logo=python\&logoColor=white)" />
-&#x20; \<img src="[https://img.shields.io/badge/Django-092E20?style=for-the-badge&logo=django&logoColor=white](https://img.shields.io/badge/Django-092E20?style=for-the-badge\&logo=django\&logoColor=white)" />
-&#x20; \<img src="[https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB](https://img.shields.io/badge/React-20232A?style=for-the-badge\&logo=react\&logoColor=61DAFB)" />
-&#x20; \<img src="[https://img.shields.io/badge/Superlinked_SIE-F5C842?style=for-the-badge&logoColor=111111](https://img.shields.io/badge/Superlinked_SIE-F5C842?style=for-the-badge\&logoColor=111111)" />
-&#x20; \<img src="[https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge\&logo=postgresql\&logoColor=white)" />
-\</p>
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+![Django](https://img.shields.io/badge/Django-092E20?style=flat-square&logo=django&logoColor=white)
+![DRF](https://img.shields.io/badge/DRF-A30000?style=flat-square)
+![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Superlinked](https://img.shields.io/badge/Superlinked_SIE-F5C842?style=flat-square&logoColor=111111)
+![GLiNER2](https://img.shields.io/badge/GLiNER2-AI_Extraction-7057FF?style=flat-square)
+![JWT](https://img.shields.io/badge/JWT-Authentication-000000?style=flat-square&logo=jsonwebtokens)
+
+</p>
 
 ---
 
-## The Problem
+## 01 / The idea
 
-Small businesses often receive customer orders through informal messages. Manually interpreting these messages, identifying products, checking inventory, and creating orders can become repetitive and error-prone.
+Small businesses receive orders in everyday language.
 
-## The Solution
+A customer might send a message like:
 
-**VyapaarFlow converts informal order messages into structured, review-ready orders.**
+> "I need 20 kg basmati rice and 5 oil tins."
 
-It combines AI-based information extraction with catalogue matching and inventory verification, helping business owners process incoming orders more efficiently.
+Turning that message into a business-ready order involves understanding the products, identifying quantities, matching catalogue entries, and checking stock.
 
-### How it works
+**VyapaarFlow brings these steps into one workflow.**
 
-`Customer Message` → `Entity Extraction` → `Product Matching` → `Stock Verification` → `Owner Approval`
+It converts informal order messages into structured orders that business owners can review before accepting.
 
-## Product Preview
+---
 
+## 02 / See it in action
 
+![VyapaarFlow Dashboard](./assets/dashboard.png)
 
-## System Architecture
+### A real extraction example
+
+<text-placeholder />
+
+**Incoming message**
+
+```text
+20 kg basmati rice and 5 oil tins
+```
+
+**Information extracted**
+
+| Entity | Extracted value |
+|---|---|
+| Product | Basmati rice |
+| Quantity | 20 |
+| Unit | kg |
+| Product | Oil |
+| Quantity | 5 |
+| Unit | tins |
+
+<text-placeholder />
+
+This example was tested during development. The extracted entities are passed to catalogue-matching and inventory-verification logic.
+
+---
+
+## 03 / How the system works
 
 ```mermaid
 flowchart TD
-    A["Customer Order Message"] --> B["React Dashboard"]
+    A["Customer Message"] --> B["React Dashboard"]
     B --> C["Django REST API"]
-    C --> D["Superlinked Inference Engine"]
-    D --> E["GLiNER2 Entity Extraction"]
-    E --> F["Python Catalogue Matching"]
-    F --> G["Inventory Verification"]
-    G --> H["Pending Owner Review"]
-    H --> I["Approve / Reject"]
+    C --> D["Superlinked SIE"]
+    D --> E["GLiNER2 Extraction"]
+    E --> F["Catalogue Matching"]
+    F --> G["Stock Verification"]
+    G --> H["Pending Approval"]
+    H --> I["Owner Approves / Rejects"]
 
-    style D fill:#F5C842,stroke:#F5C842,color:#111
+    style D fill:#F5C842,stroke:#D6A900,color:#111
     style H fill:#202020,stroke:#F5C842,color:#fff
     style I fill:#202020,stroke:#F5C842,color:#fff
 ```
 
-## AI Integration — Superlinked SIE
+| Step | What happens |
+|---|---|
+| 01. Input | Customer order message enters the application |
+| 02. Extract | AI identifies product names, quantities, and units |
+| 03. Match | Python logic matches extracted products with the catalogue |
+| 04. Verify | Django checks requested quantities against available stock |
+| 05. Review | Business owner reviews the structured order |
 
-VyapaarFlow integrates the **Superlinked Inference Engine (SIE)** through its Python SDK for structured information extraction.
+---
 
-The integration uses:
+## 04 / The AI behind it
 
-- **Model:** `fastino/gliner2-large-v1`
-- **Extraction labels:** Product, quantity, and unit.
-- **Catalogue matching:** Python similarity matching using `difflib`.
-- **Business logic:** Django handles inventory checks and order management.
+### Superlinked Inference Engine
 
-### Extraction implementation
+VyapaarFlow integrates the **Superlinked Inference Engine (SIE)** using its Python SDK.
+
+The extraction model used is:
+
+`fastino/gliner2-large-v1`
+
+It identifies relevant entities from an incoming order message.
 
 ```python
 result = client.extract(
@@ -81,71 +121,88 @@ result = client.extract(
 )
 ```
 
-The extracted information is passed through catalogue-matching logic before inventory verification.
+### What happens after extraction?
 
-**Why this approach?**
+AI extraction is only one part of the workflow.
 
-Instead of treating an incoming message as unstructured text, the system converts relevant information into entities that can be processed by the business application.
+- **Extraction:** GLiNER2 identifies relevant entities.
+- **Matching:** Python `difflib` helps match extracted product names against the business catalogue.
+- **Verification:** Django checks inventory against the requested quantities.
+- **Decision:** The business owner reviews the order.
 
-Resources: [Superlinked SIE](https://github.com/superlinked/sie) · [Documentation](https://superlinked.com/docs)
+**The important distinction:** AI interprets the message; application logic handles business rules.
 
-## Core Features
+Resources: [Superlinked SIE](https://github.com/superlinked/sie) · [Superlinked Documentation](https://superlinked.com/docs)
 
-| Feature                | Description                                          |
-| ---------------------- | ---------------------------------------------------- |
-| Order extraction       | Identifies products, quantities, and units           |
-| Catalogue matching     | Matches extracted products against business products |
-| Inventory verification | Checks requested quantities against available stock  |
-| Order management       | Creates structured orders through the backend        |
-| Approval workflow      | Keeps orders pending for owner review                |
-| Authentication         | JWT-based authentication                             |
+---
 
-### Inventory Statuses
+## 05 / Features
 
-- `AVAILABLE` — Requested stock is available.
-- `INSUFFICIENT_STOCK` — Available stock does not meet the requested quantity.
-- `NEEDS_REVIEW` — The extracted information or product match requires attention.
+| Capability | Implementation |
+|---|---|
+| Structured order extraction | Superlinked SIE + GLiNER2 |
+| Product catalogue matching | Python similarity matching |
+| Inventory verification | Django backend |
+| Order management | Django REST Framework |
+| Business authentication | JWT |
+| Owner approval workflow | Pending order review |
 
-**Human-in-the-loop design:** Orders remain pending until the business owner reviews them. Inventory verification does not automatically approve orders or deduct stock.
+### Inventory decision states
 
-## Technology Stack
+- `AVAILABLE` — Requested quantity is available.
+- `INSUFFICIENT_STOCK` — Available quantity is not enough.
+- `NEEDS_REVIEW` — Product matching or extracted information needs attention.
 
-| Layer           | Technologies                          |
-| --------------- | ------------------------------------- |
-| Frontend        | React, Vite                           |
-| Backend         | Python, Django, Django REST Framework |
-| AI / Extraction | Superlinked SIE, GLiNER2              |
-| Matching        | Python, `difflib`                     |
-| Database        | PostgreSQL                            |
-| Authentication  | JWT                                   |
-| Deployment      | Vercel, Render                        |
+**Human-in-the-loop by design:** Orders remain pending until the owner reviews them. Stock verification does not automatically approve orders or deduct inventory.
 
-## Deployment
+---
 
-VyapaarFlow uses a separate frontend and backend deployment.
+## 06 / Technology
 
-| Component   | Platform          |
-| ----------- | ----------------- |
-| Frontend    | Vercel            |
-| Backend API | Render            |
-| Database    | Render PostgreSQL |
+<p align="center">
 
-### Try the application
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Django](https://img.shields.io/badge/Django-092E20?style=for-the-badge&logo=django&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
 
-[**Open VyapaarFlow →**](https://vyapaarflow-iota.vercel.app/)
+</p>
 
-Backend: [API endpoint](https://vyapaarflow-api.onrender.com/api/)
+| Layer | Stack |
+|---|---|
+| Frontend | React, Vite |
+| Backend | Python, Django, Django REST Framework |
+| AI extraction | Superlinked SIE, GLiNER2 |
+| Matching | Python `difflib` |
+| Database | PostgreSQL |
+| Authentication | JWT |
+| Deployment | Vercel, Render |
 
-## Run Locally
+---
 
-### 1. Clone the repository
+## 07 / Deployment
+
+| Component | Platform |
+|---|---|
+| Frontend | Vercel |
+| Backend API | Render |
+| Database | Render PostgreSQL |
+
+- **Application:** https://vyapaarflow-iota.vercel.app/
+- **Backend:** https://vyapaarflow-api.onrender.com/api/
+
+---
+
+## 08 / Run locally
+
+### Clone the repository
 
 ```bash
 git clone https://github.com/Sowmya07484/vyapaarflow.git
 cd vyapaarflow
 ```
 
-### 2. Start the backend
+### Backend
 
 ```bash
 cd backend
@@ -158,14 +215,13 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Configure the required Django settings, database connection, and SIE credentials using environment variables.
+Configure the required Django settings, database connection, and SIE credentials through environment variables.
 
-### 3. Start the frontend
+### Frontend
 
-Open another terminal:
+Open another terminal in the project root:
 
 ```bash
-cd vyapaarflow
 npm install
 ```
 
@@ -175,7 +231,7 @@ Create a root `.env` file:
 VITE_API_BASE_URL=http://127.0.0.1:8000/api
 ```
 
-Start the development server:
+Run:
 
 ```bash
 npm run dev
@@ -183,8 +239,20 @@ npm run dev
 
 Sign in using an existing Django account.
 
-**Security:** Keep API credentials, Django secret keys, and other sensitive configuration in environment variables. Never commit secrets to the repository.
+Keep credentials and secret keys in environment variables. Never commit secrets.
 
 ---
 
-\<p align="center">   \<strong>VYAPAARFLOW\</strong>\<br/>   \<em>Every order. Understood.\</em>\<br/>\<br/>   Built with Python · React · Superlinked SIE \</p>
+## Built with purpose.
+
+<p align="center">
+
+**VYAPAARFLOW**
+
+*Every order. Understood.*
+
+Python · Django · React · Superlinked SIE
+
+[Live Application](https://vyapaarflow-iota.vercel.app/) · [GitHub Repository](https://github.com/Sowmya07484/vyapaarflow)
+
+</p>
