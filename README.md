@@ -6,10 +6,11 @@
 
 **Every order. Understood.**
 
-[![Live App](https://img.shields.io/badge/OPEN_LIVE_APP-Visit_VyapaarFlow-F5C842?style=for-the-badge&logo=vercel&logoColor=111111)](https://vyapaarflow-iota.vercel.app/)
-[![GitHub](https://img.shields.io/badge/SOURCE_CODE-GitHub-181717?style=for-the-badge&logo=github)](https://github.com/Sowmya07484/vyapaarflow)
-[![API](https://img.shields.io/badge/BACKEND-Django_REST-092E20?style=for-the-badge&logo=django)](https://vyapaarflow-api.onrender.com/api/)
+[![Live Demo](https://img.shields.io/badge/LIVE_DEMO-Open_App-F5C842?style=for-the-badge)](https://vyapaarflow-iota.vercel.app/)
 
+[![Source Code](https://img.shields.io/badge/SOURCE_CODE-GitHub-24292F?style=for-the-badge&logo=github)](https://github.com/Sowmya07484/vyapaarflow)
+
+[![Backend](https://img.shields.io/badge/BACKEND-API-092E20?style=for-the-badge&logo=django)](https://vyapaarflow-api.onrender.com/api/)
 <p align="center">
 
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
