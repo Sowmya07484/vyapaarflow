@@ -240,19 +240,3 @@ npm run dev
 Sign in using an existing Django account.
 
 Keep credentials and secret keys in environment variables. Never commit secrets.
-
----
-
-## Built with purpose.
-
-<p align="center">
-
-**VYAPAARFLOW**
-
-*Every order. Understood.*
-
-Python · Django · React · Superlinked SIE
-
-[Live Application](https://vyapaarflow-iota.vercel.app/) · [GitHub Repository](https://github.com/Sowmya07484/vyapaarflow)
-
-</p>
