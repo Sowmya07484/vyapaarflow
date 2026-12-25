@@ -1,15 +1,20 @@
 
 import re
+from functools import lru_cache
 from dotenv import load_dotenv
 from sie_sdk import SIEClient
 from sie_sdk.types import Item
 
 load_dotenv()
-client = SIEClient()
+
+
+@lru_cache(maxsize=1)
+def get_sie_client():
+    return SIEClient()
 
 
 def extract_order(message):
-    result = client.extract(
+    result = get_sie_client().extract(
         "fastino/gliner2-large-v1",
         Item(text=message),
         labels=["product", "quantity", "unit"]
