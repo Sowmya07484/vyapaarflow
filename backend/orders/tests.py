@@ -12,7 +12,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APITestCase
 from django.test import override_settings
 
-from .models import Business, Order, Product
+from .models import Business, Order, OrderItem, Product
 from .services.extraction import match_products
 
 
@@ -257,3 +257,90 @@ class ProcessOrderStockCheckTests(APITestCase):
             format="json",
         )
         self.assertEqual(response.status_code, 401)
+
+
+class ProcessOrderReliabilityTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="process-owner", password="test-password")
+        self.business = Business.objects.create(owner=self.user, name="Owned store")
+        self.client.force_authenticate(user=self.user)
+
+    @patch("orders.views.extract_order")
+    def test_invalid_requests_are_rejected_before_extraction(self, extract_order):
+        invalid_requests = [
+            {},
+            {"message": "   ", "business_id": self.business.id},
+            {"message": 123, "business_id": self.business.id},
+            {"message": None, "business_id": self.business.id},
+            {"message": "x" * 5001, "business_id": self.business.id},
+            {"message": "tea", "business_id": "invalid"},
+            {"message": "tea", "business_id": -1},
+            ["tea"],
+        ]
+        for payload in invalid_requests:
+            with self.subTest(payload_type=type(payload).__name__):
+                response = self.client.post("/api/orders/process/", payload, format="json")
+                self.assertEqual(response.status_code, 400)
+
+        extract_order.assert_not_called()
+        self.assertFalse(Order.objects.exists())
+
+    @patch("orders.views.extract_order")
+    def test_other_users_business_is_not_processed(self, extract_order):
+        other = User.objects.create_user(username="other-owner", password="test-password")
+        business = Business.objects.create(owner=other, name="Private store")
+        response = self.client.post(
+            "/api/orders/process/",
+            {"message": "tea", "business_id": business.id},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 404)
+        extract_order.assert_not_called()
+        self.assertFalse(Order.objects.exists())
+
+    @patch("orders.views.extract_order", side_effect=RuntimeError("private SDK details"))
+    def test_extraction_failure_is_safe_and_creates_no_order(self, extract_order):
+        response = self.client.post(
+            "/api/orders/process/",
+            {"message": "tea", "business_id": self.business.id},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn("private SDK details", str(response.data))
+        self.assertFalse(Order.objects.exists())
+
+    @patch("orders.views.extract_order")
+    def test_invalid_and_empty_extraction_results_create_no_order(self, extract_order):
+        for result, expected_status in (({"unexpected": []}, 502), ({"items": []}, 422)):
+            with self.subTest(result=result):
+                extract_order.return_value = result
+                response = self.client.post(
+                    "/api/orders/process/",
+                    {"message": "hello", "business_id": self.business.id},
+                    format="json",
+                )
+                self.assertEqual(response.status_code, expected_status)
+                self.assertFalse(Order.objects.exists())
+
+    @patch("orders.views.check_stock", side_effect=RuntimeError("private database details"))
+    @patch("orders.views.match_products")
+    @patch("orders.views.extract_order")
+    def test_failure_after_item_creation_rolls_back_entire_order(
+        self, extract_order, match_products, check_stock
+    ):
+        extract_order.return_value = {"items": [{"product": "tea", "quantity": 1, "unit": "box"}]}
+        match_products.return_value = [{
+            "requested_product": "tea", "product_id": None, "confidence": 0,
+            "quantity": 1, "unit": "box",
+        }]
+
+        response = self.client.post(
+            "/api/orders/process/",
+            {"message": "tea", "business_id": self.business.id},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 500)
+        self.assertNotIn("private database details", str(response.data))
+        self.assertFalse(Order.objects.exists())
+        self.assertFalse(OrderItem.objects.exists())

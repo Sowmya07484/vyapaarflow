@@ -49,6 +49,16 @@ class BusinessSerializer(serializers.ModelSerializer):
         read_only_fields = ["owner", "created_at"]
 
 
+class ProcessOrderSerializer(serializers.Serializer):
+    message = serializers.CharField(max_length=5000, trim_whitespace=False)
+    business_id = serializers.IntegerField(min_value=1, max_value=9223372036854775807)
+
+    def validate_message(self, value):
+        if not isinstance(self.initial_data.get("message"), str) or not value.strip():
+            raise serializers.ValidationError("Enter a non-empty text message.")
+        return value
+
+
 class CustomerSerializer(serializers.ModelSerializer):
     class Meta:
         model = Customer
