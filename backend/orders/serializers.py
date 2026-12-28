@@ -87,6 +87,16 @@ class OrderItemSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
+ORDER_TRANSITIONS = {
+    "RECEIVED": {"PROCESSING", "NEEDS_CLARIFICATION", "PENDING_APPROVAL", "REJECTED"},
+    "PROCESSING": {"NEEDS_CLARIFICATION", "PENDING_APPROVAL", "REJECTED"},
+    "NEEDS_CLARIFICATION": {"PENDING_APPROVAL", "REJECTED"},
+    "PENDING_APPROVAL": {"NEEDS_CLARIFICATION", "APPROVED", "REJECTED"},
+    "APPROVED": set(),
+    "REJECTED": set(),
+}
+
+
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only=True)
 
@@ -112,9 +122,22 @@ class OrderSerializer(serializers.ModelSerializer):
                 "You cannot access this business."
             )
 
-        if customer and customer.business_id != business.id:
+        if self.instance and business and business.id != self.instance.business_id:
+            raise serializers.ValidationError({"business": "An order cannot be moved to another business."})
+
+        if customer and (business is None or customer.business_id != business.id):
             raise serializers.ValidationError(
                 "Customer does not belong to this business."
             )
+
+        new_status = attrs.get("status")
+        if self.instance:
+            current = self.instance.status
+            if current in {"APPROVED", "REJECTED"} and set(attrs) - {"status"}:
+                raise serializers.ValidationError("Completed orders cannot be edited.")
+            if new_status and new_status != current and new_status not in ORDER_TRANSITIONS.get(current, set()):
+                raise serializers.ValidationError({"status": f"Cannot change {current} to {new_status}."})
+        elif new_status in {"APPROVED", "REJECTED"}:
+            raise serializers.ValidationError({"status": "New orders cannot be completed directly."})
 
         return attrs

@@ -8,8 +8,12 @@ from rest_framework.decorators import action
 from rest_framework.generics import CreateAPIView
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 
-from .services.extraction import extract_order, match_products, check_stock
+from .services.extraction import (
+    StockValidationError, check_stock, deduct_approved_stock, extract_order, match_products,
+)
+from .services.quantities import QuantityValidationError, validate_extracted_quantities
 from .models import Business, Customer, Product, Order, OrderItem
 from .serializers import (
     BusinessSerializer,
@@ -54,9 +58,16 @@ class ProductViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return Product.objects.filter(
+        queryset = Product.objects.filter(
             business__owner=self.request.user
         )
+        if self.action in {"update", "partial_update"}:
+            queryset = queryset.select_for_update(of=("self",))
+        return queryset
+
+    @transaction.atomic
+    def update(self, request, *args, **kwargs):
+        return super().update(request, *args, **kwargs)
 
 
 class OrderViewSet(viewsets.ModelViewSet):
@@ -64,9 +75,34 @@ class OrderViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return Order.objects.filter(
+        queryset = Order.objects.filter(
             business__owner=self.request.user
         )
+        if self.action in {"update", "partial_update", "destroy"}:
+            queryset = queryset.select_for_update(of=("self",))
+        return queryset
+
+    @transaction.atomic
+    def update(self, request, *args, **kwargs):
+        return super().update(request, *args, **kwargs)
+
+    def perform_update(self, serializer):
+        order = serializer.instance
+        if serializer.validated_data.get("status") == "APPROVED" and order.status != "APPROVED":
+            try:
+                deduct_approved_stock(order)
+            except StockValidationError as exc:
+                raise ValidationError({"status": str(exc)}) from exc
+        serializer.save()
+
+    @transaction.atomic
+    def destroy(self, request, *args, **kwargs):
+        return super().destroy(request, *args, **kwargs)
+
+    def perform_destroy(self, instance):
+        if instance.status == "APPROVED":
+            raise ValidationError({"status": "Approved orders cannot be deleted."})
+        instance.delete()
 
     @action(detail=False, methods=["post"], url_path="process")
     def process_message(self, request):
@@ -88,6 +124,8 @@ class OrderViewSet(viewsets.ModelViewSet):
 
         try:
             extracted_data = extract_order(message)
+        except QuantityValidationError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
         except Exception as exc:
             logger.warning("Order extraction failed (%s)", type(exc).__name__)
             return Response(
@@ -106,6 +144,14 @@ class OrderViewSet(viewsets.ModelViewSet):
                 {"error": "No order items could be extracted from the message."},
                 status=status.HTTP_422_UNPROCESSABLE_ENTITY,
             )
+
+        try:
+            extracted_data = {
+                **extracted_data,
+                "items": validate_extracted_quantities(extracted_data["items"]),
+            }
+        except QuantityValidationError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
 
         try:
             matched_items = match_products(
@@ -134,7 +180,7 @@ class OrderViewSet(viewsets.ModelViewSet):
                         order=order,
                         product=product,
                         extracted_product_name=item["requested_product"],
-                        quantity=int(item["quantity"]),
+                        quantity=item["quantity"],
                         unit=item["unit"],
                         unit_price=product.price if product else None
                     )
